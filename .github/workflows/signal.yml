@@ -1,7 +1,7 @@
 name: XAUUSD signal
 on:
   schedule:
-    - cron: "2,17,32,47 * * * *"
+    - cron: "1-59/5 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,9 +11,19 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: last_sent.txt
+          key: sent-${{ github.run_id }}
+          restore-keys: sent-
       - run: python signal_bot.py
         env:
           TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           TEST: ${{ github.event_name == 'workflow_dispatch' }}
+      - uses: actions/cache/save@v4
+        if: hashFiles('last_sent.txt') != ''
+        with:
+          path: last_sent.txt
+          key: sent-${{ github.run_id }}
